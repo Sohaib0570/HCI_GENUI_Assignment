@@ -1,0 +1,9 @@
+{
+  "name": "moment-emotion-watch-shop",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "An emotion-adaptive watch-shop landing page with three themes and optional local facial-expression estimation.",
+  "scripts": { "dev": "node server.mjs", "start": "node server.mjs", "test": "node --test" },
+  "engines": { "node": ">=20" }
+}
