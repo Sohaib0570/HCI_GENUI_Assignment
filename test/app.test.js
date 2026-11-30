@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { moods, products, expressionSuggestion } from '../src/moods.js';
-import { server } from '../server.mjs';
+import { handleRequest } from '../server.mjs';
 
 test('exactly three complete UI states with valid product selections', () => {
   assert.deepEqual(Object.keys(moods).sort(), ['happy', 'neutral', 'sad']);
@@ -22,16 +22,18 @@ test('uncertain and unsupported expressions never force a theme', () => {
   assert.deepEqual(expressionSuggestion({ happy: 0.8, sad: 0.1, neutral: 0.1 }), { mood: 'happy', score: 0.8 });
 });
 test('static server serves the app and blocks non-public files', async () => {
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  const url = `http://127.0.0.1:${server.address().port}`;
-  try {
+  async function request(url) {
+    const response = { status: 0, body: '', headers: {}, writeHead(status, headers = {}) { this.status = status; this.headers = headers; return this; }, end(body = '') { this.body = body.toString(); return this; } };
+    await handleRequest({ url }, response);
+    return response;
+  }
     for (const path of ['/', '/styles.css', '/src/app.js', '/src/camera.js', '/src/moods.js', '/src/watch.js', '/favicon.svg']) {
-      const response = await fetch(url + path);
+      const response = await request(path);
       assert.equal(response.status, 200, path);
-      assert.ok((await response.text()).length > 20);
+      assert.ok(response.body.length > 20);
+      assert.equal(response.headers['X-Content-Type-Options'], 'nosniff');
     }
-    assert.equal((await fetch(url + '/.git/config')).status, 403);
-    assert.equal((await fetch(url + '/server.mjs')).status, 403);
-    assert.equal((await fetch(url + '/does-not-exist.js')).status, 404);
-  } finally { await new Promise(resolve => server.close(resolve)); }
+    assert.equal((await request('/.git/config')).status, 403);
+    assert.equal((await request('/server.mjs')).status, 403);
+    assert.equal((await request('/does-not-exist.js')).status, 404);
 });
